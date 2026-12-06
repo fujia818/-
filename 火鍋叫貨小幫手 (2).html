@@ -1,0 +1,282 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>火鍋叫貨小幫手</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 單欄手機流程；頂部天氣場景隨日期天氣變化，整頁底色微調；依使用者指定固定淺色 */
+:root{--bg:#FAF7F2;--card:#fff;--line:#E8E4DC;--fg:#2B2521;--sub:#6F665E;--brand:#D9534F;--sky:#0EA5E9;--skyfg:#075985;--skybg:#F0F9FF;--red:#DC2626;--redbg:#FEF2F2;--green:#16A34A;--greenfg:#166534;--greenbg:#F0FDF4;--amber:#D97706;--amberfg:#92400E;--amberbg:#FFFBEB;--sk1:#FFF1D6;--sk2:#FFC987;--herofg:#5A3410;--cloud:#fff;--steam:.5;color-scheme:light}
+html[data-w=cold]{--bg:#F3F6F9;--sk1:#EAF3FC;--sk2:#8DB8E0;--herofg:#0B3558;--cloud:#fff;--steam:1}
+html[data-w=rain]{--bg:#F1F4F6;--sk1:#E9EEF2;--sk2:#9FB1C0;--herofg:#1F3345;--cloud:#8FA2B3;--steam:.75}
+html[data-w=clear]{--bg:#FAF7F2;--sk1:#FFF1D6;--sk2:#FFC987;--herofg:#5A3410;--steam:.5}
+html[data-w=hot]{--bg:#FBF3E8;--sk1:#FFE6CC;--sk2:#FFB070;--herofg:#5C2A0B;--steam:.3}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;transition:background .6s}
+main{max-width:480px;margin:0 auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:0;line-height:1.3}h2{font-size:17px;margin:0 0 8px}h3{font-size:15px;margin:0}
+.sub{color:var(--sub);font-size:13px;margin:0}
+.top{display:flex;gap:10px;align-items:center}
+section,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+nav{display:flex;gap:8px}nav button{flex:1;padding-inline:4px}
+button,.btn{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:center}
+button[aria-pressed=true]{border-color:var(--brand);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-size:18px;display:block;width:100%;box-sizing:border-box}
+:focus-visible,.btn:focus-within{outline:3px solid var(--sky);outline-offset:2px}
+input,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;color:var(--fg);min-width:0;box-sizing:border-box}
+input[type=number]{width:72px;text-align:right;font-variant-numeric:tabular-nums}
+.file{position:absolute;opacity:0;width:1px;height:1px}
+/* 天氣場景 */
+.hero{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,var(--sk1) 0%,var(--sk2) 100%);color:var(--herofg)}
+.hero-top{display:flex;justify-content:space-between;gap:8px;padding:14px 14px 0}
+.hero p{margin:0}.when{font-size:13px;font-weight:700}
+.temp{font-size:40px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.tags{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.tag{background:rgba(255,255,255,.78);border:1px solid rgba(0,0,0,.12);border-radius:99px;padding:2px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.scene{display:block;width:100%;height:auto;max-width:100%}
+.sun,.cloud,.rain,.snow{display:none}
+html[data-w=cold] .cloud,html[data-w=cold] .snow,html[data-w=rain] .cloud,html[data-w=rain] .rain,html[data-w=clear] .sun,html[data-w=hot] .sun{display:block}
+html[data-w=hot] .sun{transform:scale(1.2);transform-origin:300px 46px}
+.cloud ellipse{fill:var(--cloud);stroke:rgba(0,0,0,.12);stroke-width:1}
+.drift{animation:drift 9s ease-in-out infinite alternate}.drift2{animation:drift 12s ease-in-out infinite alternate-reverse}
+#rays{transform-origin:300px 46px;animation:spin 24s linear infinite}
+.rd{stroke:#E8F1F8;stroke-width:2;stroke-linecap:round;animation:fall 1.1s linear infinite}
+.sn{fill:#fff;animation:snow 4.5s linear infinite}
+.steam path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;opacity:var(--steam);animation:rise 3.2s ease-in-out infinite}
+.steam path:nth-child(2){animation-delay:-1.1s}.steam path:nth-child(3){animation-delay:-2.2s}
+.ing{animation:bob 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.bub{fill:#fff;opacity:0;animation:pop 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes rise{0%{transform:translateY(8px);opacity:0}25%{opacity:var(--steam)}100%{transform:translateY(-16px);opacity:0}}
+@keyframes bob{50%{transform:translateY(-2px) rotate(3deg)}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}40%{opacity:.8}100%{transform:scale(1.3);opacity:0}}
+@keyframes fall{0%{transform:translateY(-10px);opacity:0}15%{opacity:.9}100%{transform:translateY(110px);opacity:0}}
+@keyframes snow{0%{transform:translate(0,-10px);opacity:0}15%{opacity:1}100%{transform:translate(10px,130px);opacity:0}}
+@keyframes drift{to{transform:translateX(22px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.steam path{opacity:calc(var(--steam)*.7)}}
+/* 預報 */
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 0;font-size:12px;line-height:1.4;min-width:0}
+.dw.hol{color:var(--red)}.dd{font-size:11px;color:var(--sub);font-weight:400}
+.dk{font-size:16px;font-weight:700}.dk.cold{color:#075985}.dk.rain{color:#475569}.dk.clear{color:#92400E}.dk.hot{color:#B91C1C}
+.dt{font-variant-numeric:tabular-nums;font-weight:400}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.seg button{font-size:13px;padding:6px 10px}
+.note{border-radius:10px;padding:10px 12px;font-size:14px;border:1px solid}
+.red{background:var(--redbg);border-color:var(--red);color:var(--red);font-weight:700}
+.green{background:var(--greenbg);border-color:var(--green);color:var(--greenfg)}
+.amber{background:var(--amberbg);border-color:var(--amber);color:var(--amberfg)}
+#alerts{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.row>.name{flex:1;min-width:0}.name small{display:block;color:var(--sub);font-size:12px}
+.row input.qty{font-size:20px;font-weight:700;color:var(--brand)}
+.unit{width:2.4em;font-size:14px;white-space:nowrap}
+.chip{margin-left:6px;font-size:11px;font-weight:700;color:var(--red);background:var(--redbg);border:1px solid var(--red);border-radius:99px;padding:0 7px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cut{font-size:13px;color:var(--sub);margin:2px 0 6px}.cut.red{background:none;border:0;padding:0}.cut.amber{background:none;border:0;padding:0}
+.sum{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;font-weight:700;font-variant-numeric:tabular-nums}
+.setrow{display:grid;grid-template-columns:1fr 3.4em 1fr 4.4em;gap:6px;margin-top:6px}
+.setrow input{width:100%;padding-inline:6px}
+.setlab{font-size:12px;color:var(--sub)}
+.task{display:flex;gap:8px;align-items:flex-start;padding:6px 0}.task input{margin-top:6px;width:18px;height:18px;flex:none}
+.hist pre{font:13px/1.5 inherit;white-space:pre-wrap;margin:8px 0;background:var(--bg);border-radius:8px;padding:8px}
+.hist summary{cursor:pointer;font-weight:700}
+textarea{width:100%;box-sizing:border-box;font:14px/1.5 inherit;margin-top:8px}
+#v1,#v2,#v3,#groups{display:flex;flex-direction:column;gap:14px}
+#v1[hidden],#v2[hidden],#v3[hidden]{display:none}
+.item{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:8px}.g{display:grid;gap:6px;align-items:end}.f{display:flex;flex-direction:column;font-size:12px;color:var(--sub);gap:2px;min-width:0}.f input,.f select{width:100%;font-size:15px;padding:6px}
+</style>
+<main>
+<header class="top">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 18V24Q4 33 20 33Q36 33 36 24V18Z" fill="#37322E"/><ellipse cx="20" cy="18" rx="16" ry="7" fill="#4A443F"/><clipPath id="lc"><ellipse cx="20" cy="18" rx="13" ry="5"/></clipPath><g clip-path="url(#lc)"><rect x="6" y="12" width="28" height="12" fill="#F3DDA8"/><path d="M20 12C27 15 13 21 20 24L6 24L6 12Z" fill="#C8322A"/></g></svg>
+<h1>火鍋叫貨小幫手</h1></header>
+<nav><button id="t1" aria-pressed="true">今晚打烊</button><button id="t3" aria-pressed="false">叫貨紀錄</button><button id="t2" aria-pressed="false">開店設定</button></nav>
+
+<div id="v1">
+<div class="hero">
+ <div class="hero-top"><div><p class="when" id="hday"></p><div class="temp" id="temp"></div><p id="wtext" style="font-size:14px"></p></div><div class="tags"><span class="tag" id="wtag"></span><span class="tag" id="htag" hidden>假日</span></div></div>
+ <svg class="scene" viewBox="0 0 360 200" role="img" aria-label="冒著熱氣的鴛鴦火鍋，背景隨天氣改變">
+  <defs><clipPath id="bc"><ellipse cx="180" cy="114" rx="82" ry="22"/></clipPath></defs>
+  <g class="sun"><g id="rays"></g><circle cx="300" cy="46" r="18" fill="#FBBF24"/></g>
+  <g class="cloud"><g class="drift"><ellipse cx="64" cy="40" rx="30" ry="12"/><ellipse cx="88" cy="32" rx="22" ry="13"/><ellipse cx="46" cy="34" rx="18" ry="10"/></g><g class="drift2"><ellipse cx="290" cy="30" rx="28" ry="11"/><ellipse cx="310" cy="24" rx="18" ry="10"/></g></g>
+  <g class="rain" id="rain"></g><g class="snow" id="snow"></g>
+  <rect x="0" y="170" width="360" height="30" fill="#7A5236"/><rect x="0" y="170" width="360" height="3" fill="#5E3E27"/>
+  <ellipse cx="180" cy="174" rx="88" ry="7" fill="#000" opacity=".25"/>
+  <rect x="76" y="112" width="24" height="10" rx="5" fill="#2B2724"/><rect x="260" y="112" width="24" height="10" rx="5" fill="#2B2724"/>
+  <path d="M94 114V148Q94 176 180 176Q266 176 266 148V114Z" fill="#37322E"/><path d="M106 132V150" stroke="#52493F" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="180" cy="114" rx="90" ry="26" fill="#4A443F"/>
+  <g clip-path="url(#bc)"><rect x="90" y="90" width="180" height="50" fill="#F3DDA8"/><path d="M180 90C214 102 146 126 180 140L90 140L90 90Z" fill="#C8322A"/>
+   <circle class="bub" cx="140" cy="104" r="3"/><circle class="bub" cx="226" cy="124" r="3" style="animation-delay:-.6s"/><circle class="bub" cx="120" cy="124" r="2.5" style="animation-delay:-1.2s"/><circle class="bub" cx="248" cy="108" r="2.5" style="animation-delay:-.3s"/></g>
+  <ellipse cx="180" cy="114" rx="90" ry="26" fill="none" stroke="#6A6258" stroke-width="1.5"/>
+  <circle cx="138" cy="106" r="1.5" fill="#3B0D0A"/><circle cx="112" cy="122" r="1.5" fill="#3B0D0A"/><circle cx="160" cy="108" r="1.5" fill="#3B0D0A"/>
+  <g class="ing"><circle cx="124" cy="112" r="7" fill="#7A4A2B"/><circle cx="122" cy="110" r="2.5" fill="#A56B43"/></g>
+  <g class="ing" style="animation-delay:-1s"><ellipse cx="150" cy="120" rx="8" ry="2.8" fill="#FDBA74" transform="rotate(-20 150 120)"/></g>
+  <g class="ing" style="animation-delay:-.5s"><ellipse cx="212" cy="110" rx="15" ry="6" fill="#B7DE86"/><ellipse cx="208" cy="110" rx="9" ry="3" fill="#F4FAEA"/></g>
+  <g class="ing" style="animation-delay:-1.6s"><circle cx="236" cy="118" r="6.5" fill="#fff"/><circle cx="234" cy="116" r="2" fill="#F1ECE2"/></g>
+  <g class="steam"><path d="M150 96C140 76 160 66 150 44"/><path d="M182 92C172 70 194 62 184 36"/><path d="M214 96C204 78 224 66 214 46"/></g>
+ </svg>
+</div>
+
+<section><h2>未來 7 天</h2><div class="strip" id="strip"></div>
+<p class="sub" style="margin-top:8px">點日期看那天的備料量。背景會跟著天氣換。</p>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px"><label><input type="checkbox" id="hol"> 這天是假日，多備</label><input type="number" id="holp" min="0" max="100" step="1" aria-label="假日多備百分比" style="width:64px"><span>%</span></div></section>
+
+<section><h2>1. 拍今日結帳單</h2>
+<label class="btn primary">開始拍照<input class="file" id="photo" type="file" accept="image/*" capture="environment"></label>
+<img id="prev" alt="結帳單預覽" hidden style="margin-top:10px;max-height:200px;border-radius:8px">
+<p class="note amber" id="pmsg" hidden style="margin:10px 0 0">照片已選取。目前不會讀取照片內容，下方數量仍以範例銷售紀錄計算。</p></section>
+
+<section><h2>2. 冰箱還剩多少</h2><div id="stock"></div></section>
+
+<section><h2>3. 明日提醒</h2><div id="alerts"></div></section>
+
+<section><h2 id="prepT">今晚先備</h2><div id="prep"></div></section>
+
+<h2 style="margin:4px 0 0">4. 建議叫貨</h2>
+<div id="groups"></div>
+<p class="sub" id="total" style="text-align:right"></p>
+<button class="primary" id="all">一鍵複製全部叫貨單</button>
+<button id="saveH">存成叫貨紀錄</button>
+<div class="note green" id="done" role="status" hidden></div>
+<textarea id="fallback" rows="10" hidden aria-label="叫貨單文字"></textarea>
+</div>
+
+<div id="v3" hidden><section class="hist"><h2>叫貨紀錄</h2><div id="hist"></div></section></div>
+
+<div id="v2" hidden>
+<section><h2>店面地址</h2><input id="addr" style="width:100%" placeholder="例：台北市大安區○○路 1 號"></section>
+<section><h2>多備一點</h2><p class="sub">每樣都在預估量上再加一成，避免臨時缺貨。</p>
+<select id="buf" style="margin-top:8px" aria-label="多備比例"><option value="0">不多備</option><option value="5">多備 5%</option><option value="10">多備 10%</option><option value="15">多備 15%</option><option value="20">多備 20%</option></select></section>
+<section><h2>廠商截單時間</h2><p class="sub">叫貨頁會顯示還剩多久，過了會提醒。</p><div id="cuts"></div></section>
+<section><h2>食材清單</h2><p class="sub">想加幾樣都可以，改完自動存在這支手機。平日用量是一天大約用多少，類別決定天氣怎麼調整，單價用來估算金額。</p><div id="items"></div><button id="add" style="width:100%;margin-top:12px">＋ 新增食材</button><datalist id="vlist"></datalist></section>
+</div>
+</main>
+<script>
+const WD="日一二三四五六",V=["菜商","肉商","海鮮商","高湯供應商"];
+// 品名, 單位, 廠商, 平日預估銷量, 剩餘, 類別, 單價
+const D=[["高麗菜","顆",0,20.8,3,"veg",45],["大白菜","顆",0,12,4,"veg",60],["金針菇","包",0,30,8,"veg",15],["香菇","斤",0,6,2,"veg",120],["玉米","支",0,24,10,"veg",12],
+["牛五花","公斤",1,14,4,"meat",480],["豬梅花","公斤",1,12,3,"meat",260],["雞腿肉","公斤",1,6,2,"meat",150],["羊肉片","公斤",1,4,1,"lamb",520],
+["白蝦","公斤",2,5,1,"sea",600],["蛤蜊","公斤",2,6,2,"sea",200],["魚片","公斤",2,4,1,"sea",380],
+["原味高湯包","包",3,20,6,"soup",35],["藥膳湯底包","包",3,10,4,"herb",55],["麻辣湯底包","包",3,15,5,"soup",40]];
+let items=D.map(d=>({n:d[0],u:d[1],v:V[d[2]],base:d[3],left:d[4],c:d[5],p:d[6]})),addr="",buf=0,holP=15,hist=[];
+let cut={"菜商":"23:00","肉商":"22:00","海鮮商":"21:00","高湯供應商":"20:00"};
+try{const s=JSON.parse(localStorage.getItem("hp2"));if(s){if(Array.isArray(s.items)&&s.items.length)items=s.items;addr=s.addr||"";buf=+s.buf||0;holP=s.holP==null?15:+s.holP;hist=s.hist||[];cut=Object.assign(cut,s.cut||{})}}catch(e){}
+const K={cold:{b:"寒冷",s:"冷",x:"降雨機率 30%",t:12,f:{veg:1.2,meat:1.2,lamb:1.4,sea:1.1,soup:1.3,herb:1.8}},
+rain:{b:"下雨",s:"雨",x:"降雨機率 80%，內用可能減少",t:19,f:{veg:.9,meat:.9,lamb:.9,sea:.9,soup:.9}},
+clear:{b:"晴朗",s:"晴",x:"降雨機率 10%",t:24,f:{}},
+hot:{b:"炎熱",s:"熱",x:"降雨機率 20%",t:32,f:{veg:1.05,meat:.9,lamb:.7,sea:1.1,soup:.8,herb:.6}}};
+// 範例預報：依日期產生固定的假資料，之後可換成真實氣象
+function mkDays(){const base=[16,17,19,22,25,28,30,30,28,25,21,17],t=new Date(),out=[];
+ for(let i=0;i<8;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i),seed=d.getFullYear()*372+d.getMonth()*31+d.getDate(),h=(seed*2654435761)>>>0;
+  const hi=base[d.getMonth()]+((h>>>4)%9)-4,pop=(h>>>9)%100;
+  const k=hi<=15?"cold":pop>=60?"rain":hi>=30?"hot":"clear";
+  out.push({d,hi,pop,k,hol:d.getDay()===0||d.getDay()===6})}return out}
+const days=mkDays();let sel=1,ov=null,edit={};const done=new Set();
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const save=()=>{try{localStorage.setItem("hp2",JSON.stringify({items,addr,buf,holP,hist,cut}))}catch(e){}};
+const cur=()=>ov||days[sel].k;
+const dlabel=d=>`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`;
+const factor=i=>(K[cur()].f[i.c]||1)*($("hol").checked?1+holP/100:1)*(1+buf/100);
+const need=i=>i.base*factor(i);
+const qty=(i,k)=>edit[k]??Math.max(0,Math.ceil(need(i)-i.left-1e-9));
+const vendors=()=>[...new Set(items.map(i=>i.v))];
+const rows=v=>items.map((i,k)=>({i,k,q:qty(i,k)})).filter(r=>r.i.v===v);
+const lines=v=>rows(v).filter(r=>r.q>0).map(r=>`・${r.i.n} ${r.q} ${r.i.u}`);
+const cost=v=>rows(v).reduce((s,r)=>s+r.q*(+r.i.p||0),0);
+const money=n=>"$"+Math.round(n).toLocaleString("en-US");
+const text=v=>`【${v}】${dlabel(days[sel].d)} 叫貨\n${lines(v).join("\n")}${addr?"\n送貨地址："+addr:""}`;
+const allText=()=>vendors().filter(v=>lines(v).length).map(text).join("\n\n");
+async function copy(t,label){const f=$("fallback"),d=$("done");d.hidden=false;
+ try{await navigator.clipboard.writeText(t);f.hidden=true;d.textContent=`✓ ${label}已複製，可以貼給廠商了`}
+ catch(e){f.hidden=false;f.value=t;f.focus();f.select();d.textContent="無法自動複製，請長按下方文字複製"}
+ d.scrollIntoView({block:"nearest"})}
+const stale=()=>{$("done").hidden=true;$("fallback").hidden=true};
+// 場景裝飾
+const NS="http://www.w3.org/2000/svg";
+const sv=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
+for(let i=0;i<8;i++){const a=i*Math.PI/4;sv("line",{x1:300+26*Math.cos(a),y1:46+26*Math.sin(a),x2:300+35*Math.cos(a),y2:46+35*Math.sin(a),stroke:"#F59E0B","stroke-width":3,"stroke-linecap":"round"},$("rays"))}
+for(let i=0;i<16;i++){const x=20+i*21+(i%3)*4;sv("line",{x1:x,y1:50,x2:x-5,y2:62,class:"rd",style:`animation-delay:${-(i%8)*.14}s`},$("rain"))}
+for(let i=0;i<18;i++)sv("circle",{cx:12+i*19,cy:30,r:2+(i%3)*.7,class:"sn",style:`animation-delay:${-(i%9)*.5}s`},$("snow"));
+function strip(){const s=$("strip");s.textContent="";
+ days.slice(1).forEach((d,j)=>{const i=j+1,k=d.k,m=d.d.getMonth()+1,dd=d.d.getDate();
+  s.append(el("button",{className:"day",ariaPressed:sel===i,ariaLabel:`${m}月${dd}日 週${WD[d.d.getDay()]} ${K[k].b} 高溫${d.hi}度${d.hol?" 假日":""}`,onclick:()=>{sel=i;ov=null;edit={};$("hol").checked=d.hol;render()}},
+   el("span",{className:"dw"+(d.hol?" hol":""),textContent:"週"+WD[d.d.getDay()]}),el("span",{className:"dd",textContent:`${m}/${dd}`}),el("span",{className:"dk "+k,textContent:K[k].s}),el("span",{className:"dt",textContent:d.hi+"°"})))})}
+function hero(){const k=cur(),x=K[k],d=days[sel],lab=sel===1?"明天":"週"+WD[d.d.getDay()];
+ document.documentElement.dataset.w=k;
+ $("hday").textContent=`${d.d.getMonth()+1}/${d.d.getDate()} 週${WD[d.d.getDay()]}・${lab}${ov?"・模擬情境":""}`;
+ $("temp").textContent=(ov?x.t:d.hi)+"°C";
+ let line=x.x;if(!ov){const df=d.hi-days[sel-1].hi;line=`${df===0?"與前一天相同":(df<0?"比前一天低 ":"比前一天高 ")+Math.abs(df)+"°C"}，降雨機率 ${d.pop}%`}
+ $("wtext").textContent=line;$("wtag").textContent=x.b;$("htag").hidden=!$("hol").checked;
+ }
+function alerts(){const a=$("alerts");a.textContent="";const k=cur(),herb=items.find(i=>i.c==="herb"),n=(c,t)=>a.append(el("div",{className:"note "+c,textContent:t}));
+ if(k==="cold"&&herb)n("red",`⚠️ 天氣變冷，${herb.n}預估要用 ${need(herb).toFixed(0)} ${herb.u}，現有 ${herb.left} ${herb.u}。建議今晚先備料。`);
+ if(k==="rain")n("amber","下雨天內用客人會減少，生鮮預估已調低 10%。可以先少叫，當天不夠再補。");
+ if(k==="hot")n("amber","天氣炎熱，鍋底與肉類預估調低，不要囤太多。");
+ if(k==="clear")n("green","天氣穩定，照平常的量叫貨。");
+ if($("hol").checked)n("green",`假日：預估量已多加 ${holP}%。`);
+ if(buf)n("amber",`已套用「多備 ${buf}%」。`)}
+function prep(){const box=$("prep");box.textContent="";const k=cur(),t=[];
+ $("prepT").textContent=`今晚先備（給 ${sel===1?"明天":dlabel(days[sel].d)}）`;
+ items.forEach(i=>{if(["herb","soup","lamb"].includes(i.c)&&factor(i)>1.15){const q=Math.ceil(need(i)-i.left-1e-9);if(q>0)t.push(`${i.n}還差 ${q} ${i.u}，今晚先備好`)}});
+ if(k==="cold")t.push("確認瓦斯與桌邊暖氣正常");
+ if(k==="rain")t.push("門口放防滑墊與雨傘架");
+ if(k==="hot")t.push("確認冷氣與冰箱溫度正常");
+ if($("hol").checked)t.push("切好肉片、洗好蔬菜，備足尖峰量");
+ if(!t.length){box.append(el("div",{className:"note green",textContent:"這天沒有需要提前備料的項目"}));return}
+ t.forEach(s=>box.append(el("label",{className:"task"},el("input",{type:"checkbox",checked:done.has(s),onchange:e=>e.target.checked?done.add(s):done.delete(s)}),s)))}
+function cutInfo(v){const c=cut[v]||"22:00";if(sel!==1)return{cls:"",txt:`${c} 前截單`};
+ const [h,m]=c.split(":").map(Number),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m),df=(t-n)/6e4;
+ if(df<0)return{cls:"amber",txt:`${c} 已截單，請電話確認能否加單`};
+ const hh=Math.floor(df/60),mm=Math.floor(df%60);return{cls:df<=30?"red":"",txt:`${c} 截單，還剩 ${hh?hh+" 小時 ":""}${mm} 分`}}
+function tickCut(){document.querySelectorAll(".cut").forEach(n=>{const r=cutInfo(n.dataset.v);n.className="cut "+r.cls;n.textContent=r.txt})}
+const lastQ=()=>hist[0]?hist[0].q:{};
+function groups(){const g=$("groups"),lq=lastQ();g.textContent="";let tot=0;
+ for(const v of vendors()){const c=cost(v);tot+=c;
+  const s=el("section",{},el("div",{className:"head"},el("h3",{textContent:v}),el("button",{textContent:"複製",disabled:!lines(v).length,onclick:()=>copy(text(v),v+"叫貨單")})),el("p",{className:"cut",textContent:""}));
+  s.querySelector(".cut").dataset.v=v;
+  rows(v).forEach(({i,k})=>{const f=factor(i),pc=Math.round((f-1)*100);
+   const why=edit[k]!=null?"已手動調整":`預估用 ${need(i).toFixed(1)}${pc?`（${pc>0?"+":""}${pc}%）`:""}，扣庫存 ${i.left}${lq[i.n]!=null?`，上次 ${lq[i.n]}`:""}`;
+   s.append(el("div",{className:"row"},el("span",{className:"name"},i.n,el("small",{textContent:why})),
+    el("input",{type:"number",min:0,className:"qty",id:"q"+k,value:qty(i,k),ariaLabel:i.n+"叫貨量",onchange:e=>{edit[k]=Math.max(0,+e.target.value||0);stale();groups()}}),el("span",{className:"unit",textContent:i.u})))});
+  s.append(el("div",{className:"sum"},el("span",{textContent:"小計"}),el("span",{textContent:"約 "+money(c)})));g.append(s)}
+ $("total").textContent=`全部預估約 ${money(tot)}（依單價設定估算）`;tickCut()}
+function chips(){items.forEach((i,k)=>{const c=$("c"+k);if(!c)return;const low=i.left<need(i)*.3;c.hidden=!low;c.textContent="偏低"})}
+function render(){strip();hero();alerts();prep();stale();groups();chips()}
+function stock(){const s=$("stock");s.textContent="";items.forEach((i,k)=>s.append(el("div",{className:"row"},el("span",{className:"name"},i.n,el("span",{className:"chip",id:"c"+k,hidden:true})),el("input",{type:"number",min:0,step:"any",id:"s"+k,value:i.left,ariaLabel:i.n+"剩餘量",oninput:e=>{i.left=Math.max(0,+e.target.value||0);delete edit[k];save();alerts();prep();stale();groups();chips()}}),el("span",{className:"unit",textContent:i.u}))))}
+const CATS=[["veg","蔬菜"],["meat","肉類"],["lamb","羊肉"],["sea","海鮮"],["soup","湯底"],["herb","藥膳"],["other","其他"]];
+const vl=()=>$("vlist").replaceChildren(...vendors().map(v=>el("option",{value:v})));
+const changed=()=>{edit={};save();vl();stock();cuts();render()};
+function settings(){const s=$("items");s.textContent="";vl();
+ const F=(lab,node)=>el("label",{className:"f"},lab,node);
+ items.forEach((i,k)=>{
+  const inp=(key,label,num)=>el("input",{id:key+k,value:i[key],type:num?"number":"text",min:0,step:"any",ariaLabel:label,style:num?"text-align:right":"",onchange:e=>{if(num)i[key]=Math.max(0,+e.target.value||0);else i[key]=e.target.value.trim()||i[key];e.target.value=i[key];changed()}});
+  const vin=inp("v","廠商");vin.setAttribute("list","vlist");
+  const cat=el("select",{id:"cat"+k,ariaLabel:"類別",onchange:e=>{i.c=e.target.value;changed()}},...CATS.map(([v,t])=>el("option",{value:v,textContent:t,selected:i.c===v})));
+  let arm=false;
+  const del=el("button",{textContent:"刪除",style:"padding:6px 8px;font-size:13px",onclick:e=>{if(!arm){arm=true;e.target.textContent="再按刪除";setTimeout(()=>{arm=false;e.target.textContent="刪除"},3000);return}
+   items.splice(k,1);edit={};save();settings();stock();cuts();render()}});
+  s.append(el("div",{className:"item"},
+   el("div",{className:"g",style:"grid-template-columns:1fr 4.2em 1fr"},F("品名",inp("n","品名")),F("單位",inp("u","單位")),F("廠商",vin)),
+   el("div",{className:"g",style:"grid-template-columns:1fr 1fr 1fr auto"},F("平日用量",inp("base","平日用量",1)),F("單價（元）",inp("p","單價",1)),F("類別",cat),del)))})}
+$("add").onclick=()=>{items.push({n:"新食材",u:"個",v:vendors()[0]||"廠商",base:5,left:0,c:"other",p:0});edit={};save();settings();stock();cuts();render();const n=$("n"+(items.length-1));n.focus();n.select()};
+function cuts(){const c=$("cuts");c.textContent="";vendors().forEach(v=>c.append(el("div",{className:"row"},el("span",{className:"name",textContent:v}),el("input",{type:"time",value:cut[v]||"22:00",ariaLabel:v+"截單時間",onchange:e=>{cut[v]=e.target.value||"22:00";save();tickCut()}}))))}
+function histView(){const h=$("hist");h.textContent="";
+ if(!hist.length){h.append(el("p",{className:"sub",textContent:"還沒有紀錄。在「今晚打烊」按「存成叫貨紀錄」，之後可回頭查，叫貨頁也會顯示每樣的「上次」數量。"}));return}
+ hist.forEach((e,idx)=>{const t=new Date(e.ts);h.append(el("details",{style:"border-top:1px solid var(--line);padding:8px 0"},
+  el("summary",{textContent:`叫貨日期 ${e.date||e.label}${e.wx?" "+e.wx:""}・約 ${money(e.tot)}`}),
+  el("p",{className:"sub",textContent:`儲存於 ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`}),
+  el("pre",{textContent:e.txt}),
+  el("div",{className:"head"},el("button",{textContent:"再複製一次",onclick:()=>copy(e.txt,"這份叫貨單")}),el("button",{textContent:"刪除",onclick:()=>{hist.splice(idx,1);save();histView();groups()}}))))})}
+$("hol").onchange=()=>{edit={};render()};
+$("holp").value=holP;$("holp").onchange=e=>{holP=Math.max(0,Math.min(100,+e.target.value||0));e.target.value=holP;edit={};save();render()};
+$("all").onclick=()=>copy(allText(),"全部叫貨單");
+$("saveH").onclick=()=>{const q={};items.forEach((i,k)=>q[i.n]=qty(i,k));
+ hist.unshift({ts:Date.now(),date:dlabel(days[sel].d),wx:K[cur()].b,tot:vendors().reduce((s,v)=>s+cost(v),0),q,txt:allText()});hist=hist.slice(0,14);save();histView();groups();
+ const d=$("done");d.hidden=false;d.textContent="✓ 已存成叫貨紀錄，可在「叫貨紀錄」查看"};
+$("photo").onchange=e=>{const f=e.target.files[0];if(!f)return;$("prev").src=URL.createObjectURL(f);$("prev").hidden=false;$("pmsg").hidden=false};
+$("addr").value=addr;$("addr").oninput=e=>{addr=e.target.value;save();stale()};
+$("buf").value=String(buf);$("buf").onchange=e=>{buf=+e.target.value;edit={};save();render()};
+const tab=n=>{$("v1").hidden=n!==1;$("v2").hidden=n!==2;$("v3").hidden=n!==3;$("t1").ariaPressed=n===1;$("t2").ariaPressed=n===2;$("t3").ariaPressed=n===3};
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);$("t3").onclick=()=>tab(3);
+$("hol").checked=days[sel].hol;
+stock();settings();cuts();histView();render();setInterval(tickCut,30000);
+</script>
+
+</body></html>
